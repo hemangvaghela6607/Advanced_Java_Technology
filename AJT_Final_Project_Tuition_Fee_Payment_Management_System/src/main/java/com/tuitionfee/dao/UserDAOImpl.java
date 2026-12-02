@@ -80,7 +80,7 @@ public class UserDAOImpl implements UserDAO {
     public int save(User user) {
         String sql = "INSERT INTO users (name, email, password, role, phone) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql, new String[]{"user_id"})) {
             
             ps.setString(1, user.getName());
             ps.setString(2, user.getEmail());

@@ -56,7 +56,7 @@ public class CourseDAOImpl implements CourseDAO {
     public int save(Course course) {
         String sql = "INSERT INTO courses (course_name, duration, total_fee, description) VALUES (?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql, new String[]{"course_id"})) {
 
             ps.setString(1, course.getCourseName());
             ps.setString(2, course.getDuration());

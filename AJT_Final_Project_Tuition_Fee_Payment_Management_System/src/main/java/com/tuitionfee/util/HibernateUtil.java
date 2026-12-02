@@ -13,8 +13,23 @@ public class HibernateUtil {
 
     private static SessionFactory buildSessionFactory() {
         try {
-            // Create the SessionFactory from hibernate.cfg.xml
-            return new Configuration().configure("hibernate.cfg.xml").buildSessionFactory();
+            // Create the SessionFactory from hibernate.cfg.xml and allow env overrides
+            Configuration configuration = new Configuration().configure("hibernate.cfg.xml");
+
+            String envUrl = System.getenv("DB_URL");
+            if (envUrl != null && !envUrl.trim().isEmpty()) {
+                configuration.setProperty("hibernate.connection.url", envUrl.trim());
+            }
+            String envUser = System.getenv("DB_USERNAME");
+            if (envUser != null && !envUser.trim().isEmpty()) {
+                configuration.setProperty("hibernate.connection.username", envUser.trim());
+            }
+            String envPass = System.getenv("DB_PASSWORD");
+            if (envPass != null && !envPass.trim().isEmpty()) {
+                configuration.setProperty("hibernate.connection.password", envPass.trim());
+            }
+
+            return configuration.buildSessionFactory();
         } catch (Throwable ex) {
             System.err.println("[HibernateUtil] Initial SessionFactory creation failed: " + ex);
             throw new ExceptionInInitializerError(ex);

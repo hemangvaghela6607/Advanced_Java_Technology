@@ -7,16 +7,16 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Reusable JDBC Connection Utility for MySQL (XAMPP/phpMyAdmin).
+ * Reusable JDBC Connection Utility for PostgreSQL (Supabase).
  * Demonstrates standard JDBC DriverManager connection handling,
- * reading configuration from db.properties with safe fallback defaults.
+ * reading configuration from environment variables or db.properties.
  */
 public class DBConnection {
 
-    private static String url = "jdbc:mysql://localhost:3306/tuition_fee_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static String username = "root";
+    private static String url = "jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require";
+    private static String username = "tuition_app.aekthcuqzsncubparwmv";
     private static String password = "";
-    private static String driver = "com.mysql.cj.jdbc.Driver";
+    private static String driver = "org.postgresql.Driver";
 
     static {
         try {
@@ -30,7 +30,26 @@ public class DBConnection {
                 password = props.getProperty("db.password", password);
                 driver = props.getProperty("db.driver", driver);
             }
-            // Register MySQL JDBC Driver class
+
+            // Override with cloud environment variables if provided
+            String envUrl = System.getenv("DB_URL");
+            if (envUrl != null && !envUrl.trim().isEmpty()) {
+                url = envUrl.trim();
+            }
+            String envUser = System.getenv("DB_USERNAME");
+            if (envUser != null && !envUser.trim().isEmpty()) {
+                username = envUser.trim();
+            }
+            String envPass = System.getenv("DB_PASSWORD");
+            if (envPass != null && !envPass.trim().isEmpty()) {
+                password = envPass.trim();
+            }
+            String envDriver = System.getenv("DB_DRIVER");
+            if (envDriver != null && !envDriver.trim().isEmpty()) {
+                driver = envDriver.trim();
+            }
+
+            // Register PostgreSQL JDBC Driver class
             Class.forName(driver);
         } catch (Exception e) {
             System.err.println("[DBConnection] Error loading database driver or properties: " + e.getMessage());

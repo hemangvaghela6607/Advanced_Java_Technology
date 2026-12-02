@@ -4,14 +4,15 @@
         "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
 <hibernate-configuration>
     <session-factory>
-        <!-- Database Connection Settings (XAMPP MySQL) -->
-        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
-        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/tuition_fee_management?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC</property>
-        <property name="hibernate.connection.username">root</property>
-        <property name="hibernate.connection.password"></property>
+        <!-- Database Connection Settings (Supabase PostgreSQL) -->
+        <property name="hibernate.connection.driver_class">org.postgresql.Driver</property>
+        <property name="hibernate.connection.url">jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require</property>
+        <property name="hibernate.connection.username">tuition_app.aekthcuqzsncubparwmv</property>
+        <property name="hibernate.connection.password">TfApp9xK4mP2vQ8wR5zL7n</property>
 
-        <!-- SQL Dialect for MySQL -->
-        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+        <!-- SQL Dialect for PostgreSQL -->
+        <property name="hibernate.dialect">org.hibernate.dialect.PostgreSQL10Dialect</property>
+        <property name="hibernate.connection.pool_size">10</property>
 
         <!-- Echo all executed SQL to stdout (for debugging & viva demonstration) -->
         <property name="hibernate.show_sql">true</property>
@@ -20,8 +21,8 @@
         <!-- Thread-bound session management -->
         <property name="hibernate.current_session_context_class">thread</property>
 
-        <!-- Validate schema without altering table structure -->
-        <property name="hibernate.hbm2ddl.auto">update</property>
+        <!-- Schema is managed via Supabase migrations -->
+        <property name="hibernate.hbm2ddl.auto">none</property>
 
         <!-- Annotated Entity Classes -->
         <mapping class="com.tuitionfee.model.User"/>

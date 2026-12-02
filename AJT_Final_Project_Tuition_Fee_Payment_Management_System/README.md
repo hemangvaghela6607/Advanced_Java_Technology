@@ -1,7 +1,22 @@
 # Tuition Fee Payment Management System
 ### Advanced Java Technology (AJT) Project
 
-A complete, multi-tiered institutional fee management and billing web portal with a companion Java Swing desktop utility. Built with standard Java Enterprise components (**JSP**, **Servlets**, **JSTL/EL**), **JDBC**, **Hibernate ORM**, **Spring Framework (Core DI)**, **Java Swing**, and **MySQL (XAMPP/phpMyAdmin)** deployed on **Apache Tomcat** via **Apache NetBeans IDE**.
+> **Live Deployment Link:** https://tuition-fee-web-production.up.railway.app  
+> **Database:** Supabase (Managed PostgreSQL 17)  
+> **Deployment Platform & Tools:** Railway, Docker, Apache Maven, Apache Tomcat 9
+
+A complete, multi-tiered institutional fee management and billing web portal with a companion Java Swing desktop utility. Built with standard Java Enterprise components (**JSP**, **Servlets**, **JSTL/EL**), **JDBC**, **Hibernate ORM**, **Spring Framework (Core DI)**, **Java Swing**, and **PostgreSQL (Supabase)** deployed on **Apache Tomcat 9** via **Docker** on **Railway** (and runnable locally in **Apache NetBeans IDE**).
+
+---
+
+## Live Cloud & Deployment Stack
+
+| Component | Tool / Platform | Details |
+| :--- | :--- | :--- |
+| **Live Web App** | **Railway** | Hosted at [https://tuition-fee-web-production.up.railway.app](https://tuition-fee-web-production.up.railway.app) |
+| **Cloud Database** | **Supabase (PostgreSQL 17)** | Managed Postgres database (`tuition-fee-management`, region `ap-south-1`) connected via Supavisor Session Pooler (`aws-0-ap-south-1.pooler.supabase.com:5432`) with SSL |
+| **Containerization** | **Docker** | Multi-stage [Dockerfile](Dockerfile) using `maven:3.9-eclipse-temurin-11` for building `TuitionFeeManagement.war` and `tomcat:9.0-jdk11-temurin` serving it as `ROOT.war` |
+| **Build Tool** | **Apache Maven** | Configured in `pom.xml` with `org.postgresql:postgresql:42.7.3`, Spring Core `5.3.31`, and Hibernate `5.6.15.Final` |
 
 ---
 
@@ -18,7 +33,7 @@ A complete, multi-tiered institutional fee management and billing web portal wit
    - **Financial Reports**: Course-wise collection vs. pending reconciliation with visual progress bars.
 
 2. **Student Role**:
-   - **Self-Registration & Login**: Student portal access.
+   - **Portal Login**: Student portal access (accounts managed by Admin).
    - **Profile & Status**: Overview of enrolled course, assigned fee, paid amount, and outstanding balance.
    - **Fee Details**: Clear itemization of fees due and academic terms.
    - **Simulated Payment Flow**: One-click "Pay Now" checkout with client and server validations, generating unique transaction references and official receipt numbers.
@@ -26,7 +41,7 @@ A complete, multi-tiered institutional fee management and billing web portal wit
 
 3. **Swing Desktop Utility (`FeeReceiptViewer`)**:
    - Standalone administrative desktop application built with Java Swing.
-   - Connects directly to MySQL via JDBC.
+   - Connects to Supabase PostgreSQL via JDBC (`DBConnection`).
    - Fast lookup of payment records by **Receipt Number**, **Student Roll Number**, or **Student Name**.
    - Printable formatted receipt dialog.
 
@@ -38,22 +53,26 @@ A complete, multi-tiered institutional fee management and billing web portal wit
 | :--- | :--- |
 | **Java Servlets** | Controller layer (`LoginServlet`, `StudentServlet`, `CourseServlet`, `FeeAssignmentServlet`, `PaymentServlet`, `ReceiptServlet`, `AdminReportServlet`). Handles HTTP GET/POST, session tracking, and routing. |
 | **JSP, JSTL & EL** | Presentation layer (`src/main/webapp/`). Clean, scriptlet-free templates using `<c:forEach>`, `<c:if>`, `<c:choose>`, `<fmt:formatNumber>`, and Expression Language (`${sessionScope.loggedInUser}`). |
-| **JDBC** | Raw persistence in `UserDAOImpl` and `CourseDAOImpl` using `PreparedStatement`, `ResultSet`, and `DBConnection.java` to demonstrate manual connection management and SQL injection prevention. |
-| **Hibernate 5 ORM** | Object-Relational Mapping for `Student`, `FeeAssignment`, and `Payment` entities. Configured in `hibernate.cfg.xml`. Demonstrates `SessionFactory`, `Session`, `Transaction`, and HQL. |
+| **JDBC** | Raw persistence in `UserDAOImpl` and `CourseDAOImpl` using `PreparedStatement` (with PostgreSQL `new String[]{"user_id"}` / `new String[]{"course_id"}` generated keys), `ResultSet`, and `DBConnection.java`. |
+| **Hibernate 5 ORM** | Object-Relational Mapping for `Student`, `FeeAssignment`, and `Payment` entities using `PostgreSQL10Dialect` in `hibernate.cfg.xml` and `HibernateUtil.java`. Demonstrates `SessionFactory`, `Session`, `Transaction`, and HQL. |
 | **Spring Core DI** | Inversion of Control (IoC) configured via `applicationContext.xml`. Manages and injects DAO beans into service classes (`StudentService`, `FeeService`, `PaymentService`, `CourseService`, `UserService`). |
 | **Java Swing** | Desktop utility `com.tuitionfee.swing.FeeReceiptViewer` with `JTable`, search filters, and receipt viewer. |
 | **Security / Filter** | `AuthFilter` intercepts `/admin/*` and `/student/*` URLs to enforce strict role-based access control. |
-| **MySQL Database** | Relational schema in XAMPP phpMyAdmin (`tuition_fee_management`) with foreign keys, ON DELETE CASCADE, and seed data. |
+| **Supabase PostgreSQL** | Cloud relational schema (`users`, `courses`, `students`, `fee_assignments`, `payments`) with foreign keys, `ON DELETE CASCADE`, indexes, RLS enabled, and seed data (`database/tuition_fee_management_postgres.sql`). |
+| **Railway & Docker** | Multi-stage `Dockerfile` builds the `.war` with Maven and runs it on Apache Tomcat 9, configured via `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER`, and `PORT` environment variables. |
 
 ---
 
 ## 3. Project Directory Structure
 
 ```
-d:\AJT Prj/
-├── pom.xml                                   # Maven configuration file (compatible with NetBeans)
+AJT Prj/
+├── pom.xml                                   # Maven configuration (PostgreSQL JDBC, Spring, Hibernate)
+├── Dockerfile                                # Multi-stage Maven + Apache Tomcat 9 container for Railway
+├── .dockerignore                             # Excludes target/ and build artifacts from Docker context
 ├── database/
-│   └── tuition_fee_management.sql            # Database schema & demo records
+│   ├── tuition_fee_management_postgres.sql   # PostgreSQL / Supabase schema
+│   └── tuition_fee_management.sql            # Original MySQL schema & demo records
 ├── src/
 │   └── main/
 │       ├── java/
@@ -63,12 +82,12 @@ d:\AJT Prj/
 │       │       ├── service/                  # Business Services managed by Spring Core DI
 │       │       ├── servlet/                  # HTTP Controllers (Servlets)
 │       │       ├── filter/                   # Role-based security filter (AuthFilter)
-│       │       ├── util/                     # DBConnection (JDBC), HibernateUtil, SpringContextHelper
+│       │       ├── util/                     # DBConnection (JDBC + env override), HibernateUtil (+ env override), SpringContextHelper
 │       │       ├── exception/                # AppException, InvalidPaymentException
 │       │       └── swing/                    # Standalone Desktop Utility (FeeReceiptViewer)
 │       ├── resources/
-│       │   ├── db.properties                 # MySQL connection properties
-│       │   ├── hibernate.cfg.xml             # Hibernate ORM configuration
+│       │   ├── db.properties                 # Supabase PostgreSQL JDBC connection properties
+│       │   ├── hibernate.cfg.xml             # Hibernate ORM configuration (PostgreSQL10Dialect)
 │       │   └── applicationContext.xml        # Spring Core XML Dependency Injection
 │       └── webapp/
 │           ├── WEB-INF/
@@ -84,73 +103,47 @@ d:\AJT Prj/
 │           ├── admin/                        # Admin JSP pages (dashboard, students, courses, fee-assignments, payments, reports)
 │           ├── student/                      # Student JSP pages (dashboard, fee-details, payment-form, payment-history, receipt)
 │           ├── index.jsp                     # Home landing page
-│           ├── login.jsp                     # Login page with demo prefill
-│           ├── register.jsp                  # Student self-registration
+│           ├── login.jsp                     # Login page
+│           ├── register.jsp                  # Registration redirect page
 │           └── error.jsp                     # Custom error page
-├── README.md                                 # Complete project instructions
+├── README.md                                 # Complete project & deployment documentation
 └── VIVA_GUIDE.md                             # Comprehensive viva preparation & Q&A
 ```
 
 ---
 
-## 4. Step-by-Step Setup Guide
+## 4. Setup & Deployment Guide
 
-### Step 1: Start XAMPP & Import MySQL Database
-1. Launch **XAMPP Control Panel**.
-2. Click **Start** next to **Apache** and **MySQL**.
-3. Open your browser and go to: `http://localhost/phpmyadmin/`.
-4. Click on the **Import** tab at the top.
-5. Click **Choose File**, select `database/tuition_fee_management.sql` from this project folder, and click **Import** (or **Go**).
-6. Verify that database `tuition_fee_management` is created with tables:
-   - `users`
-   - `courses`
-   - `students`
-   - `fee_assignments`
-   - `payments`
+### Option A: Live Deployment (Supabase + Railway)
+- **Live URL:** [https://tuition-fee-web-production.up.railway.app](https://tuition-fee-web-production.up.railway.app)
+- **Database:** Hosted on **Supabase** (PostgreSQL 17). Schema is defined in `database/tuition_fee_management_postgres.sql`.
+- **Hosting:** Deployed on **Railway** using `Dockerfile` (builds `TuitionFeeManagement.war` with Maven and deploys it as `ROOT.war` on Tomcat 9).
+- **Environment Variables configured on Railway:**
+  - `DB_URL`: Supabase Session Pooler JDBC URL (`jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require`)
+  - `DB_USERNAME`: Backend Postgres pooler username (`tuition_app.aekthcuqzsncubparwmv`)
+  - `DB_PASSWORD`: Backend role password
+  - `DB_DRIVER`: `org.postgresql.Driver`
+  - `PORT`: `8080`
+- To redeploy updates from the project directory using Railway CLI:
+  ```bash
+  railway up --detach
+  ```
 
-> [!NOTE]
-> Database connection defaults to `root` with no password (`""`) on port `3306`. If your MySQL has a password, update it in `src/main/resources/db.properties` and `src/main/resources/hibernate.cfg.xml`.
-
----
-
-### Step 2: Open Project in Apache NetBeans IDE
+### Option B: Run Locally in Apache NetBeans IDE
 1. Launch **Apache NetBeans IDE**.
-2. Click **File** &rarr; **Open Project...**
-3. Browse to `d:\AJT Prj` (the project root folder containing `pom.xml`).
-4. NetBeans will detect the project as a **Maven Web Application**. Click **Open Project**.
-5. Wait a moment for NetBeans to load dependencies.
+2. Click **File** &rarr; **Open Project...** and select the `AJT Prj` folder (containing `pom.xml`).
+3. Ensure **Apache Tomcat 9** is configured under **Services** &rarr; **Servers**.
+4. `src/main/resources/db.properties` and `src/main/resources/hibernate.cfg.xml` are already configured to connect to the live **Supabase PostgreSQL** database (or you can override them via environment variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
+5. Right-click the project &rarr; **Run** (or press **F6**) to launch locally on Tomcat.
 
----
-
-### Step 3: Configure Apache Tomcat in NetBeans
-If Tomcat is not already added to NetBeans:
-1. In NetBeans, open the **Services** tab (or menu **Window** &rarr; **Services**).
-2. Right-click on **Servers** &rarr; **Add Server...**
-3. Select **Apache Tomcat or TomEE** &rarr; click **Next**.
-4. Browse to your Apache Tomcat installation directory (e.g. `C:\xampp\tomcat` or standalone Tomcat).
-5. Enter your Tomcat manager username/password (default usually `admin`/`admin` or empty).
-6. Click **Finish**.
-
----
-
-### Step 4: Run the Web Application
-1. In NetBeans **Projects** window, right-click on **TuitionFeeManagement** project.
-2. Select **Run** (or press **F6**).
-3. NetBeans will build the WAR file, deploy it to Apache Tomcat, and automatically open your default browser at:
-   ```
-   http://localhost:8080/TuitionFeeManagement/
-   ```
-
----
-
-### Step 5: Run the Standalone Swing Desktop Utility
+### Step: Run the Standalone Swing Desktop Utility
 The project includes a companion desktop utility for receptionists and administrators:
 1. In NetBeans **Projects** window, navigate to:
    ```
    Source Packages -> com.tuitionfee.swing -> FeeReceiptViewer.java
    ```
 2. Right-click on `FeeReceiptViewer.java` and click **Run File** (or press **Shift + F6**).
-3. The desktop GUI will appear immediately, allowing you to:
+3. The desktop GUI connects directly to Supabase PostgreSQL via `DBConnection` and allows you to:
    - Search by **Receipt Number** (e.g., `REC-2026-0001`).
    - Search by **Student Roll Number** (e.g., `STU-2026-001`).
    - Search by **Student Name** (e.g., `Rahul`).
@@ -166,8 +159,7 @@ The project includes a companion desktop utility for receptionists and administr
 | **Student** | `rahul@student.com` | `student123` | Student enrolled in Java Full Stack (Fee: ₹45,000, Paid: ₹45,000, Balance: ₹0) |
 | **Student** | `priya@student.com` | `student123` | Student enrolled in Python Data Science (Fee: ₹42,000, Paid: ₹20,000, Balance: ₹22,000) |
 | **Student** | `aman@student.com` | `student123` | Student enrolled in Java Full Stack (Fee: ₹45,000, Pending: ₹45,000) |
-
-*(You can also use the one-click demo prefill buttons on the login page!)*
+| **Student** | `sneha@student.com` | `student123` | Student enrolled in Web Development Bootcamp (Fee: ₹30,000, Pending: ₹30,000) |
 
 ---
 
@@ -181,5 +173,5 @@ The project includes a companion desktop utility for receptionists and administr
    - Validates that amount > 0 and does not exceed balance.
    - Automatically generates a unique transaction reference (e.g. `TXN-20260906-4821`).
    - Automatically generates a unique receipt number (e.g. `REC-2026-8714`).
-   - Persists the payment record in MySQL using Hibernate ORM.
+   - Persists the payment record in **Supabase PostgreSQL** using **Hibernate ORM**.
    - Redirects directly to the printable formal electronic receipt (`receipt.jsp`).
